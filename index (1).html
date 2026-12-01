@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Digital Sugar</title>
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#000;--card:#0c0c0c;--ink:#f2f2f2;--mute:#8b8b8b;--line:#222;--clean:#3ddc97;--slip:#e5604b;--empty:#1c1c1c;--accent:#3ddc97}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:20px 16px 60px}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-size:1.6rem;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 20px;font-size:.95rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.today{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.today b{font-size:1.05rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;border:1px solid var(--clean);background:var(--clean);color:#04130c;padding:9px 16px;border-radius:10px;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+button:disabled{opacity:.4;cursor:default}
+button.no{background:transparent;color:var(--clean)}
+button.sm{padding:6px 12px;font-size:.88rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.stat .v{font-size:1.7rem;font-weight:650;line-height:1.1}
+.stat .l{color:var(--mute);font-size:.8rem;margin-top:2px}
+.bar{height:8px;background:var(--empty);border-radius:99px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--clean);width:0}
+.gridscroll{overflow-x:auto;padding-bottom:6px}
+.months{display:grid;grid-auto-flow:column;grid-auto-columns:18px;gap:0;margin-left:30px;font-size:.72rem;white-space:nowrap;color:var(--mute);height:16px}
+.gwrap{display:flex;gap:6px}
+.dow{display:grid;grid-template-rows:repeat(7,15px);gap:3px;font-size:.68rem;color:var(--mute);width:24px;margin-top:0}
+.dow span{line-height:15px}
+.grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,15px);grid-auto-columns:15px;gap:3px}
+.grid .d{width:15px;height:15px;border-radius:3px;background:var(--empty);cursor:pointer;border:0;padding:0}
+.grid .d.c{background:var(--clean)} .grid .d.s{background:var(--slip)}
+.grid .d.f{opacity:.35;cursor:default}
+.grid .d.miss{outline:1.5px dashed var(--mute);outline-offset:-2px}
+.grid .d.t{box-shadow:0 0 0 2px var(--ink)}
+.grid .d{filter:none}
+.grid .d:hover{filter:none}
+.grid .x{visibility:hidden}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:.8rem;margin-top:10px}
+.legend span:before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--empty)}
+.legend .lc:before{background:var(--clean)} .legend .ls:before{background:var(--slip)} .legend .lm:before{outline:1.5px dashed var(--mute);outline-offset:-2px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:18px;max-width:360px;width:92%}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+textarea{width:100%;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;margin:10px 0;resize:vertical;min-height:70px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.foot{color:var(--mute);font-size:.82rem;margin-top:8px}
+.rules{color:var(--mute);font-size:.88rem;margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>No Digital Sugar</h1>
+  <p class="sub">1 Dec 2026 → 1 Dec 2027 · 366 days · one metric: did I consume digital sugar today?</p>
+
+  <div class="card today">
+    <div><b id="todayLabel"></b><div class="sub" id="todayState" style="margin:0"></div></div>
+    <div class="btns">
+      <button class="go" id="bClean">Clean today</button>
+      <button class="no" id="bSlip">I slipped</button>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div class="card" style="margin-top:16px;padding:14px 16px">
+    <div style="display:flex;justify-content:space-between;font-size:.85rem;color:var(--mute)"><span id="progL"></span><span id="progR"></span></div>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+
+  <div class="card">
+    <div class="gridscroll">
+      <div class="months" id="months"></div>
+      <div class="gwrap">
+        <div class="dow"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div>
+        <div class="grid" id="grid"></div>
+      </div>
+    </div>
+    <div class="legend"><span class="lc">Clean</span><span class="ls">Slipped</span><span>Unmarked</span><span class="lm">Past day not logged</span></div>
+    <div class="foot">Tap any day up to today to log or edit it. Future days are locked.</div>
+  </div>
+
+  <div class="card">
+    <p class="rules"><b style="color:var(--ink)">What counts as digital sugar:</b> any scrolling, social media, porn, news and celebrity gossip, fan fiction, and anything else in that family. One slip of any kind = a slipped day.</p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button class="sm" id="bExport">Export backup</button>
+      <button class="sm" id="bImport">Import backup</button>
+      <input type="file" id="file" accept="application/json" hidden>
+    </div>
+    <div class="foot">Data lives only in this browser on this device (localStorage). Export a backup now and then — clearing site data or switching browser erases it.</div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <b id="dTitle"></b>
+  <textarea id="dNote" placeholder="Optional note (trigger, what happened, how it felt)…"></textarea>
+  <div class="row">
+    <button class="go sm" id="dClean">Clean</button>
+    <button class="no sm" id="dSlip">Slipped</button>
+    <button class="sm" id="dClear">Clear</button>
+    <button class="sm" id="dClose">Close</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  var KEY='digital-sugar-tracker-v1';
+  var START=new Date(2026,11,1), END=new Date(2027,11,1);
+  var DAY=864e5;
+  var data={days:{}};
+  var $=function(id){return document.getElementById(id)};
+
+  function load(){try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);if(p&&p.days)data=p}}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){alert('Could not save to browser storage. Export a backup.')}}
+  function key(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x}
+  function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)}
+  function diff(a,b){return Math.round((b-a)/DAY)}
+  function today(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())}
+  var TOTAL=diff(START,END)+1;
+
+  function fmt(d){return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+
+  function stats(){
+    var t=today(),clean=0,slip=0,longest=0,run=0,cur=0;
+    var last=t<START?addDays(START,-1):(t>END?END:t);
+    for(var i=0;i<TOTAL;i++){
+      var d=addDays(START,i); if(d>last)break;
+      var s=(data.days[key(d)]||{}).s;
+      if(s==='clean'){clean++;run++;if(run>longest)longest=run}
+      else{run=0;if(s==='slip')slip++}
+    }
+    // current streak: back from today (or yesterday if today unmarked)
+    var d=last; var ts=(data.days[key(d)]||{}).s;
+    if(!ts&&d>=START&&key(d)===key(t))d=addDays(d,-1);
+    while(d>=START&&(data.days[key(d)]||{}).s==='clean'){cur++;d=addDays(d,-1)}
+    var elapsed=Math.max(0,Math.min(TOTAL,diff(START,last)+1));
+    var logged=clean+slip;
+    return {clean:clean,slip:slip,longest:longest,cur:cur,elapsed:elapsed,rate:elapsed?Math.round(clean/elapsed*100):0,left:Math.max(0,diff(t,END)),dayN:t<START?0:Math.min(TOTAL,diff(START,t)+1)};
+  }
+
+  function render(){
+    var t=today(),tk=key(t),inRange=t>=START&&t<=END;
+    $('todayLabel').textContent=fmt(t);
+    var ts=(data.days[tk]||{}).s;
+    $('todayState').textContent=!inRange?(t<START?'Starts 1 Dec 2026':'Year complete'):(ts==='clean'?'Logged clean. Keep it.':ts==='slip'?'Logged as slipped. Tomorrow is a fresh day.':'Not logged yet');
+    $('bClean').disabled=$('bSlip').disabled=!inRange;
+    var s=stats();
+    var items=[[s.cur,'Current streak'],[s.longest,'Longest streak'],[s.clean,'Clean days'],[s.slip,'Slipped days'],[s.rate+'%','Clean rate'],[s.left,'Days left']];
+    $('stats').innerHTML=items.map(function(i){return '<div class="stat"><div class="v">'+i[0]+'</div><div class="l">'+i[1]+'</div></div>'}).join('');
+    $('progL').textContent='Day '+s.dayN+' of '+TOTAL;
+    $('progR').textContent=Math.round(s.dayN/TOTAL*100)+'%';
+    $('prog').style.width=(s.dayN/TOTAL*100)+'%';
+
+    // grid: weeks start Monday
+    var off=(START.getDay()+6)%7, g=$('grid'), html='', months='', lastM=-1;
+    var cols=Math.ceil((off+TOTAL)/7);
+    for(var c=0;c<cols;c++){
+      var top=addDays(START,c*7-off+0), m=-1;
+      for(var r=0;r<7;r++){var dd=addDays(START,c*7+r-off);if(dd>=START&&dd<=END&&dd.getDate()<=7&&m<0)m=dd.getMonth()}
+      if(c===0){m=START.getMonth()}
+      if(m>=0&&m!==lastM){months+='<span style="grid-column:'+(c+1)+'">'+new Date(2000,m,1).toLocaleDateString(undefined,{month:'short'})+'</span>';lastM=m}
+    }
+    for(var i=0;i<cols*7;i++){
+      var d=addDays(START,i-off);
+      if(d<START||d>END){html+='<div class="d x"></div>';continue}
+      var k=key(d),st=(data.days[k]||{}).s,fut=d>t;
+      var cls='d'+(st==='clean'?' c':st==='slip'?' s':'')+(fut?' f':'')+(!st&&!fut&&k!==tk?' miss':'')+(k===tk?' t':'');
+      var n=(data.days[k]||{}).n;
+      html+='<button class="'+cls+'" data-k="'+k+'" title="'+fmt(d)+(st?' — '+st:'')+(n?': '+n.replace(/"/g,"'"):'')+'"'+(fut?' disabled':'')+'></button>';
+    }
+    g.innerHTML=html;
+    $('months').style.gridTemplateColumns='repeat('+cols+',18px)';
+    $('months').innerHTML=months;
+    $('months').style.gridAutoColumns='18px';
+  }
+
+  function set(k,s,n){
+    if(s==null){delete data.days[k]}
+    else{data.days[k]={s:s,n:n!=null?n:((data.days[k]||{}).n||'')}}
+    save();render();
+  }
+
+  $('bClean').onclick=function(){set(key(today()),'clean')};
+  $('bSlip').onclick=function(){set(key(today()),'slip')};
+
+  var cur=null,dlg=$('dlg');
+  $('grid').onclick=function(e){
+    var b=e.target.closest('.d[data-k]');if(!b||b.disabled)return;
+    cur=b.dataset.k;var p=cur.split('-');
+    $('dTitle').textContent=fmt(new Date(+p[0],+p[1]-1,+p[2]));
+    $('dNote').value=(data.days[cur]||{}).n||'';
+    dlg.showModal();
+  };
+  function fin(s){var n=$('dNote').value.trim();if(s==null)set(cur,null);else set(cur,s,n);dlg.close()}
+  $('dClean').onclick=function(){fin('clean')};
+  $('dSlip').onclick=function(){fin('slip')};
+  $('dClear').onclick=function(){fin(null)};
+  $('dClose').onclick=function(){
+    var n=$('dNote').value.trim();
+    if(data.days[cur]&&n!==data.days[cur].n){data.days[cur].n=n;save();render()}
+    dlg.close();
+  };
+
+  $('bExport').onclick=function(){
+    var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='digital-sugar-backup-'+key(today())+'.json';a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+  };
+  $('bImport').onclick=function(){$('file').click()};
+  $('file').onchange=function(e){
+    var f=e.target.files[0];if(!f)return;
+    var r=new FileReader();
+    r.onload=function(){
+      try{var p=JSON.parse(r.result);if(!p||typeof p.days!=='object')throw 0;
+        if(confirm('Replace current data with this backup?')){data=p;save();render()}
+      }catch(x){alert('That file is not a valid backup.')}
+    };
+    r.readAsText(f);e.target.value='';
+  };
+
+  load();render();
+  setInterval(function(){render()},60*60*1000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)render()});
+  try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js')}catch(e){}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+})();
+</script>
+</body>
+</html>
